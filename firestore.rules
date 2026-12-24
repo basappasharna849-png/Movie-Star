@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Primitives & Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'basappasharna849@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidMovie(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'genre', 'category', 'thumbnailUrl',
+          'aspectRatio', 'durationHours', 'durationMinutes', 'qualityOptions',
+          'defaultQuality', 'isFree', 'price', 'allowDownload', 'videoUrl',
+          'isFeatured', 'releaseYear', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'genre', 'category', 'thumbnailUrl',
+          'aspectRatio', 'durationHours', 'durationMinutes', 'qualityOptions',
+          'defaultQuality', 'isFree', 'price', 'allowDownload', 'videoUrl',
+          'videoUrl720p', 'videoUrl480p', 'isFeatured', 'releaseYear',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.genre is string && data.genre.size() <= 40
+        && data.category in ['movie', 'series', 'short']
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() >= 1 && data.thumbnailUrl.size() <= 200000
+        && data.aspectRatio in ['16:9', '9:16']
+        && data.durationHours is number && data.durationHours >= 0 && data.durationHours <= 99
+        && data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 59
+        && data.qualityOptions is list && data.qualityOptions.size() >= 1 && data.qualityOptions.size() <= 4
+        && data.qualityOptions[0] is string && data.qualityOptions[0].size() <= 20
+        && data.qualityOptions.hasOnly(['1080p Full HD', '720p HD', '480p SD'])
+        && data.defaultQuality in ['1080p Full HD', '720p HD', '480p SD']
+        && data.isFree is bool
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && data.allowDownload is bool
+        && data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 2048
+        && (!('videoUrl720p' in data) || (data.videoUrl720p is string && data.videoUrl720p.size() <= 2048))
+        && (!('videoUrl480p' in data) || (data.videoUrl480p is string && data.videoUrl480p.size() <= 2048))
+        && data.isFeatured is bool
+        && data.releaseYear is number && data.releaseYear >= 1900 && data.releaseYear <= 2100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentSettings(data) {
+      return data.keys().hasAll(['upiId', 'merchantName', 'qrCodeUrl', 'updatedAt'])
+        && data.keys().hasOnly(['upiId', 'merchantName', 'qrCodeUrl', 'updatedAt'])
+        && data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 100
+        && data.merchantName is string && data.merchantName.size() >= 1 && data.merchantName.size() <= 80
+        && data.qrCodeUrl is string && data.qrCodeUrl.size() <= 300000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'movieId', 'movieTitle', 'amount', 'utr', 'buyerSessionId',
+          'buyerName', 'buyerCity', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'movieId', 'movieTitle', 'amount', 'utr', 'buyerSessionId',
+          'buyerName', 'buyerCity', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.movieId)
+        && data.movieTitle is string && data.movieTitle.size() >= 1 && data.movieTitle.size() <= 120
+        && data.amount is number && data.amount >= 1 && data.amount <= 100000
+        && data.utr is string && data.utr.size() == 12 && data.utr.matches('^[0-9]{12}$')
+        && isValidId(data.buyerSessionId)
+        && data.buyerName is string && data.buyerName.size() <= 80
+        && data.buyerCity is string && data.buyerCity.size() <= 80
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicStats(data) {
+      return data.keys().hasAll(['totalAppDownloads', 'totalMoviesBought', 'totalVideoDownloads', 'updatedAt'])
+        && data.keys().hasOnly(['totalAppDownloads', 'totalMoviesBought', 'totalVideoDownloads', 'updatedAt'])
+        && data.totalAppDownloads is number && data.totalAppDownloads >= 0
+        && data.totalMoviesBought is number && data.totalMoviesBought >= 0
+        && data.totalVideoDownloads is number && data.totalVideoDownloads >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data, sessionId) {
+      return data.keys().hasAll(['sessionId', 'isWatching', 'movieTitle', 'lastSeen'])
+        && data.keys().hasOnly(['sessionId', 'isWatching', 'movieTitle', 'lastSeen'])
+        && isValidId(data.sessionId)
+        && data.sessionId == sessionId
+        && data.isWatching is bool
+        && data.movieTitle is string && data.movieTitle.size() <= 120
+        && data.lastSeen is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'sessionId', 'eventType', 'cityRegion', 'deviceType',
+          'movieTitle', 'purchaseStatus', 'amount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'eventType', 'cityRegion', 'deviceType',
+          'movieTitle', 'purchaseStatus', 'amount', 'createdAt'
+        ])
+        && isValidId(data.sessionId)
+        && data.eventType in ['visit', 'app_install', 'purchase_submitted', 'video_download']
+        && data.cityRegion is string && data.cityRegion.size() <= 80
+        && data.deviceType is string && data.deviceType.size() <= 40
+        && data.movieTitle is string && data.movieTitle.size() <= 120
+        && data.purchaseStatus in ['browsing', 'installed', 'pending', 'approved', 'rejected', 'downloaded']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /movies/{movieId} {
+      allow get: if isValidId(movieId);
+      allow list: if true;
+      allow create: if isValidId(movieId) && isValidMovie(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(movieId) && isValidMovie(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isValidId(movieId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'payment';
+      allow list: if false;
+      allow create, update: if isValidId(settingId) && settingId == 'payment'
+        && isValidPaymentSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId);
+      allow list: if isAdmin();
+      allow create: if isValidId(paymentId) && isValidPayment(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(paymentId) && isValidPayment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().movieId == existing().movieId
+        && incoming().amount == existing().amount
+        && incoming().utr == existing().utr
+        && incoming().buyerSessionId == existing().buyerSessionId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    match /stats/{statId} {
+      allow get: if isValidId(statId) && statId == 'public';
+      allow list: if false;
+      allow create: if isValidId(statId) && statId == 'public'
+        && isValidPublicStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().totalAppDownloads <= 1 && incoming().totalMoviesBought == 0 && incoming().totalVideoDownloads <= 1)
+        );
+      allow update: if isValidId(statId) && isValidPublicStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalAppDownloads', 'updatedAt'])
+            && incoming().totalAppDownloads == existing().totalAppDownloads + 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalVideoDownloads', 'updatedAt'])
+            && incoming().totalVideoDownloads == existing().totalVideoDownloads + 1
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /presence/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if true;
+      allow create, update: if isValidId(sessionId)
+        && isValidPresence(incoming(), sessionId)
+        && incoming().lastSeen == request.time;
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().purchaseStatus in ['browsing', 'installed', 'pending', 'downloaded'];
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

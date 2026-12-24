@@ -1,0 +1,344 @@
+{
+  "entities": {
+    "Movie": {
+      "title": "Movie",
+      "description": "Catalog movie or series entry displayed in Movie Star.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "genre": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": ["movie", "series", "short"]
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["16:9", "9:16"]
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "qualityOptions": {
+          "type": "array"
+        },
+        "defaultQuality": {
+          "type": "string",
+          "enum": ["1080p Full HD", "720p HD", "480p SD"]
+        },
+        "isFree": {
+          "type": "boolean"
+        },
+        "price": {
+          "type": "number"
+        },
+        "allowDownload": {
+          "type": "boolean"
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "videoUrl720p": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "videoUrl480p": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "releaseYear": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "genre",
+        "category",
+        "thumbnailUrl",
+        "aspectRatio",
+        "durationHours",
+        "durationMinutes",
+        "qualityOptions",
+        "defaultQuality",
+        "isFree",
+        "price",
+        "allowDownload",
+        "videoUrl",
+        "isFeatured",
+        "releaseYear",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Admin UPI payment configuration displayed in the payment modal.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "merchantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "qrCodeUrl": {
+          "type": "string",
+          "maxLength": 300000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["upiId", "merchantName", "qrCodeUrl", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Viewer UPI payment submission for unlocking a paid movie.",
+      "type": "object",
+      "properties": {
+        "movieId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "movieTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "utr": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[0-9]{12}$"
+        },
+        "buyerSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "buyerCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "movieId",
+        "movieTitle",
+        "amount",
+        "utr",
+        "buyerSessionId",
+        "buyerName",
+        "buyerCity",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicStats": {
+      "title": "PublicStats",
+      "description": "Aggregate public counters visible to viewers and admins.",
+      "type": "object",
+      "properties": {
+        "totalAppDownloads": {
+          "type": "number"
+        },
+        "totalMoviesBought": {
+          "type": "number"
+        },
+        "totalVideoDownloads": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "totalAppDownloads",
+        "totalMoviesBought",
+        "totalVideoDownloads",
+        "updatedAt"
+      ]
+    },
+    "Presence": {
+      "title": "Presence",
+      "description": "Ephemeral viewer presence record for real-time active user counting.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isWatching": {
+          "type": "boolean"
+        },
+        "movieTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "isWatching", "movieTitle", "lastSeen"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Admin-visible user activity, device, approximate region, install timestamp, and purchase event log.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["visit", "app_install", "purchase_submitted", "video_download"]
+        },
+        "cityRegion": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "movieTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "purchaseStatus": {
+          "type": "string",
+          "enum": ["browsing", "installed", "pending", "approved", "rejected", "downloaded"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionId",
+        "eventType",
+        "cityRegion",
+        "deviceType",
+        "movieTitle",
+        "purchaseStatus",
+        "amount",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative admin membership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/movies/{movieId}": {
+      "schema": { "$ref": "#/entities/Movie" },
+      "description": "Publicly readable catalog of movies and series managed by admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PaymentSettings" },
+      "description": "Payment settings document (settings/payment) storing UPI ID, merchant name, and QR image."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Viewer UPI payment submissions; readable individually by ID for real-time unlock, listable only by admins."
+    },
+    "/stats/{statId}": {
+      "schema": { "$ref": "#/entities/PublicStats" },
+      "description": "Public aggregate stats document (stats/public) showing app downloads, movies bought, and video downloads."
+    },
+    "/presence/{sessionId}": {
+      "schema": { "$ref": "#/entities/Presence" },
+      "description": "Non-PII live viewer heartbeat sessions for calculating active viewers."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Append-only user activity and approximate location logs; readable exclusively by admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID allowlist checked by security rules."
+    }
+  }
+}

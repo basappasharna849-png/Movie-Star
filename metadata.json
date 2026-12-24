@@ -1,0 +1,6 @@
+{
+  "name": "Movie Star",
+  "description": "Movie Star — Dark-themed OTT Video Streaming Web App & PWA with instant UPI QR unlock, HD streaming player, live public stats, and Admin analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
